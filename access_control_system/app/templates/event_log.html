@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+
+{% block title %}Журнал событий{% endblock %}
+
+{% block content %}
+    <section class="page-header">
+        <span class="page-kicker">История проходов</span>
+        <h1 class="page-title">Журнал событий системы</h1>
+        <p class="page-subtitle">
+            Просмотр попыток прохода, отказов в доступе и служебных событий с удобной фильтрацией
+        </p>
+    </section>
+
+    <section class="card card-spacious mb-3">
+        <div class="card-header card-header-wide">
+            <div>
+                <h2 class="card-title">Фильтры журнала</h2>
+                <p class="card-subtitle">
+                    Отберите записи по сотруднику, помещению, результату и диапазону дат
+                </p>
+            </div>
+
+            <div class="metric-pill">
+                <span class="metric-pill-label">Найдено записей</span>
+                <span class="metric-pill-value">{{ events|length }}</span>
+            </div>
+        </div>
+
+        <form method="post">
+            {{ form.hidden_tag() }}
+
+            <div class="form-grid filter-grid">
+                <div class="form-group">
+                    <label for="{{ form.employee_id.id }}">{{ form.employee_id.label.text }}</label>
+                    {{ form.employee_id() }}
+                    {% for error in form.employee_id.errors %}
+                        <div class="form-error">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="form-group">
+                    <label for="{{ form.room_id.id }}">{{ form.room_id.label.text }}</label>
+                    {{ form.room_id() }}
+                    {% for error in form.room_id.errors %}
+                        <div class="form-error">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="form-group">
+                    <label for="{{ form.result.id }}">{{ form.result.label.text }}</label>
+                    {{ form.result() }}
+                    {% for error in form.result.errors %}
+                        <div class="form-error">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="form-group">
+                    <label for="{{ form.date_from.id }}">{{ form.date_from.label.text }}</label>
+                    {{ form.date_from() }}
+                    {% for error in form.date_from.errors %}
+                        <div class="form-error">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="form-group">
+                    <label for="{{ form.date_to.id }}">{{ form.date_to.label.text }}</label>
+                    {{ form.date_to() }}
+                    {% for error in form.date_to.errors %}
+                        <div class="form-error">{{ error }}</div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="form-actions">
+                {{ form.submit(class="btn btn-primary") }}
+                <a class="btn btn-outline" href="{{ url_for('main.event_log') }}">
+                    Сбросить фильтр
+                </a>
+            </div>
+        </form>
+    </section>
+
+    <section class="card card-spacious">
+        <div class="card-header">
+            <div>
+                <h2 class="card-title">Лента событий</h2>
+                <p class="card-subtitle">
+                    Последовательность зарегистрированных операций системы контроля доступа
+                </p>
+            </div>
+        </div>
+
+        {% if events %}
+            <div class="event-feed">
+                {% for event in events %}
+                    <article class="event-card">
+                        <div class="event-card-topline">
+                            <div class="event-time">
+                                {{ event.event_time.strftime('%d.%m.%Y %H:%M:%S') }}
+                            </div>
+                            <div>
+                                {% if event.result == 'allowed' %}
+                                    <span class="status-badge status-allowed">Разрешено</span>
+                                {% elif event.result == 'denied' %}
+                                    <span class="status-badge status-denied">Запрещено</span>
+                                {% else %}
+                                    <span class="status-badge status-error">Ошибка</span>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="event-main-grid">
+                            <div class="meta-card">
+                                <span class="meta-label">Сотрудник</span>
+                                <span class="meta-value">
+                                    {% if event.employee %}
+                                        {{ event.employee.full_name }}
+                                    {% else %}
+                                        Не определен
+                                    {% endif %}
+                                </span>
+                            </div>
+
+                            <div class="meta-card">
+                                <span class="meta-label">Помещение</span>
+                                <span class="meta-value">
+                                    {% if event.room %}
+                                        {{ event.room.name }} ({{ event.room.room_code }})
+                                    {% else %}
+                                        Не определено
+                                    {% endif %}
+                                </span>
+                            </div>
+
+                            <div class="meta-card">
+                                <span class="meta-label">Тип события</span>
+                                <span class="meta-value">{{ event.event_type }}</span>
+                            </div>
+                        </div>
+
+                        <div class="event-details-grid">
+                            <div class="event-details-block">
+                                <div class="event-details-label">QR-токен</div>
+                                <div class="event-details-value">
+                                    {% if event.qr_token %}
+                                        <code>{{ event.qr_token }}</code>
+                                    {% else %}
+                                        <span class="text-muted">Нет</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <div class="event-details-block">
+                                <div class="event-details-label">Подробности</div>
+                                <div class="event-details-value">
+                                    {% if event.details %}
+                                        {{ event.details }}
+                                    {% else %}
+                                        <span class="text-muted">Нет описания</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                По выбранным параметрам записи не найдены.
+            </div>
+        {% endif %}
+    </section>
+{% endblock %}

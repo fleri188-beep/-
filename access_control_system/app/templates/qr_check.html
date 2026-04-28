@@ -1,0 +1,297 @@
+{% extends "base.html" %}
+
+{% block title %}Проверка QR-кода{% endblock %}
+
+{% block content %}
+    <section class="page-header">
+        <span class="page-kicker">Контроль прохода</span>
+        <h1 class="page-title">Проверка QR-кода сотрудника</h1>
+        <p class="page-subtitle">
+            Система может проверить код по ручному вводу или по загруженному изображению QR-кода
+        </p>
+    </section>
+
+    <div class="grid grid-2">
+        <section class="card card-spacious">
+            <div class="card-header">
+                <div>
+                    <h2 class="card-title">Данные для проверки</h2>
+                    <p class="card-subtitle">
+                        Введите токен вручную или загрузите изображение PNG/JPG с QR-кодом сотрудника
+                    </p>
+                </div>
+            </div>
+
+            <form method="post" enctype="multipart/form-data">
+                {{ form.hidden_tag() }}
+
+                <div class="check-methods">
+                    <div class="input-method-card">
+                        <div class="input-method-title">Ручной ввод</div>
+                        <div class="input-method-text">
+                            Подходит для случая, когда токен уже считан сканером и передан как текст.
+                        </div>
+
+                        <div class="form-group mt-2">
+                            <label for="{{ form.qr_token.id }}">{{ form.qr_token.label.text }}</label>
+                            {{ form.qr_token(placeholder="Введите значение QR-токена") }}
+                            {% for error in form.qr_token.errors %}
+                                <div class="form-error">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="input-method-card">
+                        <div class="input-method-title">Сканирование через камеру</div>
+                        <div class="input-method-text">
+                            Наведите камеру на QR-код сотрудника
+                        </div>
+
+                        <div id="reader" style="width:100%; max-width:400px;"></div>
+
+                        <input type="hidden" id="qr_token_camera" name="qr_token_camera">
+                    </div>
+
+                    <div class="input-method-card">
+                        <div class="form-group mt-2">
+                            <label for="{{ form.qr_image.id }}">{{ form.qr_image.label.text }}</label>
+                            {{ form.qr_image(data_preview="qr-upload", accept=".png,.jpg,.jpeg,.webp") }}
+                            <div class="form-help">
+                                Форматы: JPG, JPEG, PNG, WEBP. При наличии ручного токена он будет использован приоритетно.
+                            </div>
+                            {% for error in form.qr_image.errors %}
+                                <div class="form-error">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+
+                        <div class="upload-preview">
+                            <img
+                                src=""
+                                alt="Предпросмотр QR-изображения"
+                                class="upload-preview-image"
+                                data-preview-target="qr-upload"
+                                hidden
+                            >
+                            <div
+                                class="upload-preview-placeholder"
+                                data-preview-placeholder="qr-upload"
+                            >
+                                Загруженное изображение QR-кода будет показано здесь
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-grid mt-3">
+                    <div class="form-group full-width">
+                        <label for="{{ form.room_id.id }}">{{ form.room_id.label.text }}</label>
+                        {{ form.room_id() }}
+                        {% for error in form.room_id.errors %}
+                            <div class="form-error">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    {{ form.submit(class="btn btn-primary") }}
+                </div>
+            </form>
+        </section>
+
+        <section class="card card-spacious">
+            <div class="card-header">
+                <div>
+                    <h2 class="card-title">Результат проверки</h2>
+                    <p class="card-subtitle">
+                        Сведения о сотруднике, источнике QR-кода и результате авторизации прохода
+                    </p>
+                </div>
+            </div>
+
+            {% if access_result %}
+                <div class="result-panel {{ access_result }}">
+                    {% if access_result == 'allowed' %}
+                        Доступ в помещение разрешен
+                    {% elif access_result == 'denied' %}
+                        Доступ в помещение запрещен
+                    {% else %}
+                        Ошибка обработки запроса
+                    {% endif %}
+                </div>
+
+                <div class="info-list mt-3">
+                    {% if qr_value %}
+                        <div class="info-row">
+                            <div class="info-label">Распознанный QR</div>
+                            <div class="info-value">
+                                <code>{{ qr_value }}</code>
+                            </div>
+                        </div>
+                    {% endif %}
+
+                    {% if qr_source_label %}
+                        <div class="info-row">
+                            <div class="info-label">Источник данных</div>
+                            <div class="info-value">{{ qr_source_label }}</div>
+                        </div>
+                    {% endif %}
+
+                    {% if room %}
+                        <div class="info-row">
+                            <div class="info-label">Помещение</div>
+                            <div class="info-value">{{ room.name }} ({{ room.room_code }})</div>
+                        </div>
+                    {% endif %}
+                </div>
+
+                {% if employee %}
+                    <div class="employee-card mt-3">
+                        <div class="employee-photo">
+                            {% if employee.photo_filename %}
+                                <img
+                                    src="{{ url_for('static', filename='photos/' ~ employee.photo_filename) }}"
+                                    alt="Фотография сотрудника"
+                                    style="cursor: pointer;"
+                                    onclick="openPhotoModal(this.src)"
+                                    title="Нажмите, чтобы открыть фото полностью"
+                                >
+                            {% else %}
+                                <div class="employee-photo-placeholder">
+                                    Фотография отсутствует
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="info-list">
+                            <div class="info-row">
+                                <div class="info-label">ФИО</div>
+                                <div class="info-value">{{ employee.full_name }}</div>
+                            </div>
+                            <div class="info-row">
+                                <div class="info-label">Должность</div>
+                                <div class="info-value">{{ employee.position }}</div>
+                            </div>
+                            <div class="info-row">
+                                <div class="info-label">Подразделение</div>
+                                <div class="info-value">{{ employee.department }}</div>
+                            </div>
+                            <div class="info-row">
+                                <div class="info-label">Код сотрудника</div>
+                                <div class="info-value">{{ employee.employee_code }}</div>
+                            </div>
+                            <div class="info-row">
+                                <div class="info-label">Статус</div>
+                                <div class="info-value">
+                                    {% if employee.is_active %}
+                                        Активен
+                                    {% else %}
+                                        Неактивен
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {% else %}
+                    <div class="empty-state compact-empty mt-3">
+                        Сотрудник по указанному QR-коду не найден.
+                    </div>
+                {% endif %}
+            {% else %}
+                <div class="empty-state">
+                    После проверки здесь будут показаны результат доступа, распознанный QR-код и карточка сотрудника.
+                </div>
+            {% endif %}
+        </section>
+    </div>
+
+    <div id="photoModal" onclick="closePhotoModal()" style="
+        display: none;
+        position: fixed;
+        z-index: 9999;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0,0,0,0.85);
+        justify-content: center;
+        align-items: center;
+    ">
+        <span onclick="closePhotoModal()" style="
+            position: absolute;
+            top: 20px;
+            right: 35px;
+            color: white;
+            font-size: 40px;
+            font-weight: bold;
+            cursor: pointer;
+        ">&times;</span>
+
+        <img id="photoModalImage" src="" onclick="event.stopPropagation()" style="
+            max-width: 90%;
+            max-height: 90%;
+            border-radius: 12px;
+        ">
+    </div>
+
+    <script src="https://unpkg.com/html5-qrcode"></script>
+
+<script>
+let scanned = false;
+
+function onScanSuccess(decodedText) {
+    if (scanned) return;
+    scanned = true;
+
+    console.log("QR:", decodedText);
+
+    const input = document.getElementById("{{ form.qr_token.id }}");
+    if (input) {
+        input.value = decodedText;
+        input.focus();
+    }
+
+    const cameraInput = document.getElementById("qr_token_camera");
+    if (cameraInput) {
+        cameraInput.value = decodedText;
+    }
+}
+
+const scanner = new Html5QrcodeScanner("reader", {
+    fps: 10,
+    qrbox: 250
+});
+
+scanner.render(onScanSuccess);
+
+function openPhotoModal(src) {
+    document.getElementById("photoModalImage").src = src;
+    document.getElementById("photoModal").style.display = "flex";
+}
+
+function closePhotoModal() {
+    document.getElementById("photoModal").style.display = "none";
+    document.getElementById("photoModalImage").src = "";
+}
+
+function applyReaderResultColor() {
+    const reader = document.getElementById("reader");
+    if (!reader) return;
+
+    {% if access_result == 'allowed' %}
+        reader.style.border = "3px solid lime";
+        reader.style.borderRadius = "12px";
+        reader.style.boxShadow = "0 0 20px lime";
+    {% elif access_result == 'denied' or access_result == 'error' %}
+        reader.style.border = "3px solid red";
+        reader.style.borderRadius = "12px";
+        reader.style.boxShadow = "0 0 20px red";
+    {% else %}
+        reader.style.border = "";
+        reader.style.boxShadow = "";
+    {% endif %}
+}
+
+document.addEventListener("DOMContentLoaded", applyReaderResultColor);
+
+</script>
+{% endblock %}

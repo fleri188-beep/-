@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+
+{% block title %}Права доступа{% endblock %}
+
+{% block content %}
+    <section class="page-header">
+        <span class="page-kicker">Матрица доступа</span>
+        <h1 class="page-title">Управление правами доступа</h1>
+        <p class="page-subtitle">
+            Назначение сотрудникам прохода в помещения предприятия и просмотр текущей матрицы допусков
+        </p>
+    </section>
+
+    <div class="grid grid-2">
+        <section class="card card-spacious">
+            <div class="card-header card-header-wide">
+                <div>
+                    <h2 class="card-title">Редактор прав доступа</h2>
+                    <p class="card-subtitle">
+                        Выберите сотрудника и отметьте помещения, в которые ему разрешен проход
+                    </p>
+                </div>
+
+                <div class="header-actions">
+                    <div class="metric-pill">
+                        <span class="metric-pill-label">Сотрудников</span>
+                        <span class="metric-pill-value">{{ employees_with_access|length }}</span>
+                    </div>
+                    <div class="metric-pill">
+                        <span class="metric-pill-label">Доступных помещений</span>
+                        <span class="metric-pill-value">{{ form.room_ids.choices|length }}</span>
+                    </div>
+                </div>
+            </div>
+
+            {% if form.employee_id.choices and form.room_ids.choices %}
+                <form method="post">
+                    {{ form.hidden_tag() }}
+
+                    <div class="form-grid">
+                        <div class="form-group full-width">
+                            <label for="{{ form.employee_id.id }}">{{ form.employee_id.label.text }}</label>
+                            {{ form.employee_id(
+                                data_auto_submit="employee-access",
+                                data_url=url_for('main.access_rights')
+                            ) }}
+                            <div class="form-help">
+                                При смене сотрудника система автоматически загрузит его текущие права доступа.
+                            </div>
+                            {% for error in form.employee_id.errors %}
+                                <div class="form-error">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+
+                        <div class="form-group full-width">
+                            <label for="{{ form.room_ids.id }}">{{ form.room_ids.label.text }}</label>
+                            {{ form.room_ids(size=12, class="access-multiselect") }}
+                            <div class="form-help">
+                                Для выбора нескольких помещений используйте Ctrl или Cmd.
+                            </div>
+                            {% for error in form.room_ids.errors %}
+                                <div class="form-error">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        {{ form.submit(class="btn btn-primary") }}
+                    </div>
+                </form>
+            {% else %}
+                <div class="empty-state">
+                    Для назначения прав доступа сначала добавьте сотрудников и помещения.
+                </div>
+            {% endif %}
+        </section>
+
+        <section class="card card-spacious">
+            <div class="card-header">
+                <div>
+                    <h2 class="card-title">Карточка выбранного сотрудника</h2>
+                    <p class="card-subtitle">
+                        Текущий набор доступов и сведения, которые помогают проверить корректность назначения
+                    </p>
+                </div>
+            </div>
+
+            {% if selected_employee %}
+                <div class="info-list">
+                    <div class="info-row">
+                        <div class="info-label">ФИО</div>
+                        <div class="info-value">{{ selected_employee.full_name }}</div>
+                    </div>
+                    <div class="info-row">
+                        <div class="info-label">Должность</div>
+                        <div class="info-value">{{ selected_employee.position }}</div>
+                    </div>
+                    <div class="info-row">
+                        <div class="info-label">Подразделение</div>
+                        <div class="info-value">{{ selected_employee.department }}</div>
+                    </div>
+                    <div class="info-row">
+                        <div class="info-label">Код сотрудника</div>
+                        <div class="info-value">{{ selected_employee.employee_code }}</div>
+                    </div>
+                </div>
+
+                <div class="access-room-panel mt-3">
+                    <div class="access-room-title">Назначенные помещения</div>
+                    {% if selected_employee.access_rights %}
+                        <div class="tag-list">
+                            {% for access in selected_employee.access_rights|sort(attribute='room.name') %}
+                                <span class="tag-item">
+                                    {{ access.room.name }} ({{ access.room.room_code }})
+                                </span>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="empty-state compact-empty">
+                            Для этого сотрудника пока не назначены помещения.
+                        </div>
+                    {% endif %}
+                </div>
+            {% else %}
+                <div class="empty-state">
+                    Выберите сотрудника, чтобы посмотреть и изменить его права доступа.
+                </div>
+            {% endif %}
+        </section>
+    </div>
+
+    <section class="card card-spacious mt-3">
+        <div class="card-header">
+            <div>
+                <h2 class="card-title">Сводка по сотрудникам</h2>
+                <p class="card-subtitle">
+                    Быстрый просмотр назначенных помещений без перехода в табличный режим
+                </p>
+            </div>
+        </div>
+
+        {% if employees_with_access %}
+            <div class="access-directory">
+                {% for employee in employees_with_access %}
+                    <article class="access-card">
+                        <div class="access-card-header">
+                            <div>
+                                <h3 class="access-card-title">{{ employee.full_name }}</h3>
+                                <div class="access-card-subtitle">
+                                    {{ employee.position }} · {{ employee.department }}
+                                </div>
+                            </div>
+
+                            <a
+                                class="btn btn-outline btn-sm"
+                                href="{{ url_for('main.access_rights', employee_id=employee.id) }}"
+                            >
+                                Изменить
+                            </a>
+                        </div>
+
+                        <div class="meta-card meta-card-inline">
+                            <span class="meta-label">Код сотрудника</span>
+                            <span class="meta-value">{{ employee.employee_code }}</span>
+                        </div>
+
+                        {% if employee.access_rights %}
+                            <div class="tag-list">
+                                {% for access in employee.access_rights|sort(attribute='room.name') %}
+                                    <span class="tag-item">
+                                        {{ access.room.name }} ({{ access.room.room_code }})
+                                    </span>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <div class="empty-state compact-empty">
+                                Нет назначенных помещений.
+                            </div>
+                        {% endif %}
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                Сотрудники пока не добавлены.
+            </div>
+        {% endif %}
+    </section>
+{% endblock %}

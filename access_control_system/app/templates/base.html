@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>
+        {% block title %}Система контроля доступа{% endblock %}
+    </title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    {% if current_user.is_authenticated %}
+        <header class="header">
+            <div class="container header-inner">
+                <a class="logo" href="{{ url_for('main.index') }}">
+                    СКУД предприятия
+                </a>
+
+                <nav class="nav">
+                    <a
+                        class="nav-link {% if request.endpoint == 'main.index' %}active{% endif %}"
+                        href="{{ url_for('main.index') }}"
+                    >
+                        Главная
+                    </a>
+                    {% if current_user.role == 'admin' %}
+                        <a
+                            class="nav-link {% if request.endpoint in ['main.employees', 'main.create_employee', 'main.edit_employee'] %}active{% endif %}"
+                            href="{{ url_for('main.employees') }}"
+                        >
+                            Сотрудники
+                        </a>
+                        <a
+                            class="nav-link {% if request.endpoint in ['main.rooms', 'main.create_room', 'main.edit_room'] %}active{% endif %}"
+                            href="{{ url_for('main.rooms') }}"
+                        >
+                            Помещения
+                        </a>
+                        <a
+                            class="nav-link {% if request.endpoint == 'main.access_rights' %}active{% endif %}"
+                            href="{{ url_for('main.access_rights') }}"
+                        >
+                            Права доступа
+                        </a>
+                    {% endif %}
+                    <a
+                        class="nav-link {% if request.endpoint == 'main.qr_check' %}active{% endif %}"
+                        href="{{ url_for('main.qr_check') }}"
+                    >
+                        Проверка QR
+                    </a>
+                    <a
+                        class="nav-link {% if request.endpoint == 'main.event_log' %}active{% endif %}"
+                        href="{{ url_for('main.event_log') }}"
+                    >
+                        Журнал событий
+                    </a>
+                </nav>
+
+                <div class="user-panel">
+                    <span class="user-badge">
+                        {{ current_user.username }} —
+                        {% if current_user.role == 'admin' %}
+                            администратор
+                        {% else %}
+                            охранник
+                        {% endif %}
+                    </span>
+                    <a class="btn btn-outline btn-sm" href="{{ url_for('main.logout') }}">
+                        Выйти
+                    </a>
+                </div>
+            </div>
+        </header>
+    {% endif %}
+
+    <main class="{% if request.endpoint == 'main.login' %}login-page{% else %}page{% endif %}">
+        <div class="{% if request.endpoint == 'main.login' %}{% else %}container{% endif %}">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="alerts">
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category }}">
+                                {{ message }}
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            {% block content %}{% endblock %}
+        </div>
+    </main>
+
+    {% if current_user.is_authenticated %}
+        <footer class="footer">
+            <div class="container">
+                Прототип системы контроля доступа сотрудников к помещениям предприятия
+            </div>
+        </footer>
+    {% endif %}
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

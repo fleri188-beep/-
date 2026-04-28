@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+
+{% block title %}Сотрудники{% endblock %}
+
+{% block content %}
+    <section class="page-header">
+        <span class="page-kicker">Администрирование доступа</span>
+        <h1 class="page-title">Сотрудники предприятия</h1>
+        <p class="page-subtitle">
+            Реестр сотрудников с фотографиями, статусами и персональными QR-кодами для прохода
+        </p>
+    </section>
+
+    <section class="card card-spacious">
+        <div class="card-header card-header-wide">
+            <div>
+                <h2 class="card-title">Каталог сотрудников</h2>
+                <p class="card-subtitle">
+                    Добавляйте новые учетные записи, перевыпускайте QR-коды и скачивайте их в формате PNG
+                </p>
+            </div>
+
+            <div class="header-actions">
+                <div class="metric-pill">
+                    <span class="metric-pill-label">Всего в системе</span>
+                    <span class="metric-pill-value">{{ employees|length }}</span>
+                </div>
+                {% if current_user.role == 'admin' %}
+                    <a class="btn btn-primary" href="{{ url_for('main.create_employee') }}">
+                        Добавить сотрудника
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if employees %}
+            <div class="employee-directory">
+                {% for employee in employees %}
+                    <article class="employee-listing">
+                        <div class="employee-listing-main">
+                            <div class="employee-photo employee-listing-photo">
+                                {% if employee.photo_filename %}
+                                    <img
+                                        src="{{ url_for('static', filename='photos/' ~ employee.photo_filename) }}"
+                                        alt="Фотография сотрудника"
+                                    >
+                                {% else %}
+                                    <div class="employee-photo-placeholder">
+                                        Фото не загружено
+                                    </div>
+                                {% endif %}
+                            </div>
+
+                            <div class="employee-listing-identity">
+                                <div class="employee-listing-topline">
+                                    <h3 class="employee-name">{{ employee.full_name }}</h3>
+                                    {% if employee.is_active %}
+                                        <span class="status-badge status-allowed">Активен</span>
+                                    {% else %}
+                                        <span class="status-badge status-error">Неактивен</span>
+                                    {% endif %}
+                                </div>
+
+                                <p class="employee-role">{{ employee.position }}</p>
+
+                                <div class="employee-meta-grid">
+                                    <div class="meta-card">
+                                        <span class="meta-label">Подразделение</span>
+                                        <span class="meta-value">{{ employee.department }}</span>
+                                    </div>
+                                    <div class="meta-card">
+                                        <span class="meta-label">Код сотрудника</span>
+                                        <span class="meta-value">{{ employee.employee_code }}</span>
+                                    </div>
+                                    <div class="meta-card">
+                                        <span class="meta-label">QR-статус</span>
+                                        <span class="meta-value">
+                                            {% if employee.qr_filename %}
+                                                Сформирован
+                                            {% else %}
+                                                Не создан
+                                            {% endif %}
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="employee-listing-qr">
+                            {% if employee.qr_filename %}
+                                <div class="qr-preview qr-preview-card">
+                                    <img
+                                        class="qr-image qr-image-compact"
+                                        src="{{ url_for('static', filename='qr_codes/' ~ employee.qr_filename) }}"
+                                        alt="QR-код сотрудника"
+                                    >
+                                    <div class="qr-caption">
+                                        Персональный QR для прохода
+                                    </div>
+                                </div>
+
+                                <a
+                                    class="btn btn-outline btn-sm btn-block"
+                                    href="{{ url_for('main.download_employee_qr', employee_id=employee.id) }}"
+                                >
+                                    Скачать PNG
+                                </a>
+                            {% else %}
+                                <div class="empty-state compact-empty">
+                                    QR-код еще не сформирован.
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        {% if current_user.role == 'admin' %}
+                            <div class="employee-listing-actions">
+                                <a
+                                    class="btn btn-outline btn-sm btn-block"
+                                    href="{{ url_for('main.edit_employee', employee_id=employee.id) }}"
+                                >
+                                    Изменить
+                                </a>
+
+                                <form
+                                    class="inline-form"
+                                    method="post"
+                                    action="{{ url_for('main.regenerate_employee_qr', employee_id=employee.id) }}"
+                                    data-confirm="Перегенерировать QR-код для этого сотрудника?"
+                                >
+                                    <button type="submit" class="btn btn-secondary btn-sm btn-block">
+                                        Новый QR
+                                    </button>
+                                </form>
+
+                                {% if employee.qr_filename %}
+                                    <a
+                                        class="btn btn-success btn-sm btn-block"
+                                        href="{{ url_for('main.download_employee_qr', employee_id=employee.id) }}"
+                                    >
+                                        Скачать QR
+                                    </a>
+                                {% endif %}
+
+                                <form
+                                    class="inline-form"
+                                    method="post"
+                                    action="{{ url_for('main.delete_employee', employee_id=employee.id) }}"
+                                    data-confirm="Удалить сотрудника из системы?"
+                                >
+                                    <button type="submit" class="btn btn-danger btn-sm btn-block">
+                                        Удалить
+                                    </button>
+                                </form>
+                            </div>
+                        {% endif %}
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                Сотрудники пока не добавлены.
+            </div>
+        {% endif %}
+    </section>
+{% endblock %}

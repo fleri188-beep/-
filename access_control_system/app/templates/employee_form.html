@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+    <section class="page-header">
+        <h1 class="page-title">{{ title }}</h1>
+        <p class="page-subtitle">
+            Заполнение учетных данных сотрудника и загрузка фотографии
+        </p>
+    </section>
+
+    <section class="card form-card">
+        <form method="post" enctype="multipart/form-data">
+            {{ form.hidden_tag() }}
+
+            <div class="form-grid">
+                <div class="form-group full-width">
+                    <label for="{{ form.full_name.id }}">{{ form.full_name.label.text }}</label>
+                    {{ form.full_name() }}
+                    {% for error in form.full_name.errors %}
+                        <div class="form-error">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="form-group">
+                    <label for="{{ form.position.id }}">{{ form.position.label.text }}</label>
+                    {{ form.position() }}
+                    {% for error in form.position.errors %}
+                        <div class="form-error">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="form-group">
+                    <label for="{{ form.department.id }}">{{ form.department.label.text }}</label>
+                    {{ form.department() }}
+                    {% for error in form.department.errors %}
+                        <div class="form-error">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="form-group full-width">
+                    <label for="{{ form.employee_code.id }}">{{ form.employee_code.label.text }}</label>
+                    {{ form.employee_code() }}
+                    {% for error in form.employee_code.errors %}
+                        <div class="form-error">{{ error }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="form-group full-width">
+                    <label for="{{ form.photo.id }}">{{ form.photo.label.text }}</label>
+                    {{ form.photo(data_preview="employee-photo") }}
+                    <div class="form-help">
+                        Допустимые форматы: JPG, JPEG, PNG, WEBP.
+                    </div>
+                    {% for error in form.photo.errors %}
+                        <div class="form-error">{{ error }}</div>
+                        {% endfor %}
+                </div>
+
+                <div class="form-group full-width">
+                    <label class="checkbox-field">
+                        {{ form.is_active() }}
+                        <span>{{ form.is_active.label.text }}</span>
+                    </label>
+                    <div class="form-help">
+                        Неактивный сотрудник не сможет пройти проверку доступа по QR-коду.
+                    </div>
+                </div>
+
+                <div class="form-group full-width">
+                    <label>Предпросмотр фотографии</label>
+                    <div class="employee-photo">
+                        {% if employee and employee.photo_filename %}
+                            <img
+                                src="{{ url_for('static', filename='photos/' ~ employee.photo_filename) }}"
+                                alt="Фотография сотрудника"
+                                data-preview-target="employee-photo"
+                            >
+                            <div
+                                class="employee-photo-placeholder"
+                                data-preview-placeholder="employee-photo"
+                                hidden
+                            >
+                                Фотография будет отображена здесь
+                            </div>
+                        {% else %}
+                            <img
+                                src=""
+                                alt="Предпросмотр фотографии"
+                                data-preview-target="employee-photo"
+                                hidden
+                            >
+                            <div
+                                class="employee-photo-placeholder"
+                                data-preview-placeholder="employee-photo"
+                            >
+                                Фотография будет отображена здесь
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                {% if employee %}
+                    <div class="form-group full-width">
+                        <label>Служебная информация</label>
+                        <div class="info-list">
+                            <div class="info-row">
+                                <div class="info-label">Статус</div>
+                                <div class="info-value">
+                                    {% if employee.is_active %}
+                                        Активен
+                                    {% else %}
+                                        Неактивен
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="info-row">
+                                <div class="info-label">QR-код</div>
+                                <div class="info-value">
+                                    {% if employee.qr_filename %}
+                                        Сгенерирован
+                                    {% else %}
+                                        Не сгенерирован
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="form-actions">
+                {{ form.submit(class="btn btn-primary") }}
+                <a class="btn btn-outline" href="{{ url_for('main.employees') }}">
+                    Назад к списку
+                </a>
+            </div>
+        </form>
+    </section>
+{% endblock %}

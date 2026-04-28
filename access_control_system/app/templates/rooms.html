@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+
+{% block title %}Помещения{% endblock %}
+
+{% block content %}
+    <section class="page-header">
+        <span class="page-kicker">Справочник помещений</span>
+        <h1 class="page-title">Помещения предприятия</h1>
+        <p class="page-subtitle">
+            Управление зонами доступа, которые участвуют в контроле прохода сотрудников
+        </p>
+    </section>
+
+    <section class="card card-spacious">
+        <div class="card-header card-header-wide">
+            <div>
+                <h2 class="card-title">Каталог помещений</h2>
+                <p class="card-subtitle">
+                    Для каждого помещения отображаются служебный код, описание и число выданных доступов
+                </p>
+            </div>
+
+            <div class="header-actions">
+                <div class="metric-pill">
+                    <span class="metric-pill-label">Всего помещений</span>
+                    <span class="metric-pill-value">{{ rooms|length }}</span>
+                </div>
+                {% if current_user.role == 'admin' %}
+                    <a class="btn btn-primary" href="{{ url_for('main.create_room') }}">
+                        Добавить помещение
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if rooms %}
+            <div class="room-directory">
+                {% for room in rooms %}
+                    <article class="room-card">
+                        <div class="room-card-main">
+                            <div class="room-card-topline">
+                                <div>
+                                    <h3 class="room-name">{{ room.name }}</h3>
+                                    <p class="room-code">{{ room.room_code }}</p>
+                                </div>
+                                <span class="status-badge status-info">
+                                    {{ room.access_rights|length }} доступ(ов)
+                                </span>
+                            </div>
+
+                            <div class="room-description">
+                                {% if room.description %}
+                                    {{ room.description }}
+                                {% else %}
+                                    <span class="text-muted">Описание помещения не заполнено.</span>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        {% if current_user.role == 'admin' %}
+                            <div class="room-card-actions">
+                                <a
+                                    class="btn btn-outline btn-sm btn-block"
+                                    href="{{ url_for('main.edit_room', room_id=room.id) }}"
+                                >
+                                    Изменить
+                                </a>
+                                <form
+                                    class="inline-form"
+                                    method="post"
+                                    action="{{ url_for('main.delete_room', room_id=room.id) }}"
+                                    data-confirm="Удалить помещение из системы?"
+                                >
+                                    <button type="submit" class="btn btn-danger btn-sm btn-block">
+                                        Удалить
+                                    </button>
+                                </form>
+                            </div>
+                        {% endif %}
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                Помещения пока не добавлены.
+            </div>
+        {% endif %}
+    </section>
+{% endblock %}

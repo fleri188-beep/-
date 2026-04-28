@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+
+{% block title %}Главная{% endblock %}
+
+{% block content %}
+    <section class="page-header">
+        <h1 class="page-title">Система контроля доступа</h1>
+        <p class="page-subtitle">
+            Главная панель прототипа программной системы контроля доступа сотрудников к помещениям предприятия
+        </p>
+    </section>
+
+    <section class="grid grid-4 mb-3">
+        <div class="card stats-card">
+            <p class="stats-value">{{ employees_count }}</p>
+            <p class="stats-label">Сотрудников зарегистрировано</p>
+        </div>
+
+        <div class="card stats-card">
+            <p class="stats-value">{{ rooms_count }}</p>
+            <p class="stats-label">Помещений в системе</p>
+        </div>
+
+        <div class="card stats-card">
+            <p class="stats-value">{{ access_rights_count }}</p>
+            <p class="stats-label">Назначенных прав доступа</p>
+        </div>
+
+        <div class="card stats-card">
+            <p class="stats-value">{{ event_logs_count }}</p>
+            <p class="stats-label">Событий в журнале</p>
+        </div>
+    </section>
+
+    <section class="grid grid-2">
+        <div class="card">
+            <div class="card-header">
+                <div>
+                    <h2 class="card-title">Основные действия</h2>
+                    <p class="card-subtitle">
+                        Быстрый переход к ключевым разделам системы
+                    </p>
+                </div>
+            </div>
+
+            <div class="actions">
+                <a class="btn btn-success" href="{{ url_for('main.qr_check') }}">
+                    Проверка QR
+                </a>
+                <a class="btn btn-outline" href="{{ url_for('main.event_log') }}">
+                    Журнал событий
+                </a>
+
+                {% if current_user.role == 'admin' %}
+                    <a class="btn btn-primary" href="{{ url_for('main.employees') }}">
+                        Сотрудники
+                    </a>
+                    <a class="btn btn-secondary" href="{{ url_for('main.rooms') }}">
+                        Помещения
+                    </a>
+                    <a class="btn btn-outline" href="{{ url_for('main.access_rights') }}">
+                        Права доступа
+                    </a>
+                    <a class="btn btn-primary" href="{{ url_for('main.create_employee') }}">
+                        Добавить сотрудника
+                    </a>
+                    <a class="btn btn-secondary" href="{{ url_for('main.create_room') }}">
+                        Добавить помещение
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <div>
+                    <h2 class="card-title">Информация о пользователе</h2>
+                    <p class="card-subtitle">
+                        Текущая учетная запись, выполняющая работу в системе
+                    </p>
+                </div>
+            </div>
+
+            <div class="info-list">
+                <div class="info-row">
+                    <div class="info-label">Логин</div>
+                    <div class="info-value">{{ current_user.username }}</div>
+                </div>
+                <div class="info-row">
+                    <div class="info-label">Роль</div>
+                    <div class="info-value">
+                        {% if current_user.role == 'admin' %}
+                            Администратор
+                        {% else %}
+                            Охранник
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="info-row">
+                    <div class="info-label">Назначение</div>
+                    <div class="info-value">
+                        {% if current_user.role == 'admin' %}
+                            Управление сотрудниками, помещениями и правами доступа
+                        {% else %}
+                            Проверка QR-кодов и контроль прохода сотрудников
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="card mt-3">
+        <div class="card-header">
+            <div>
+                <h2 class="card-title">Последние события</h2>
+                <p class="card-subtitle">
+                    Последние зафиксированные попытки прохода и действия системы
+                </p>
+            </div>
+        </div>
+
+        {% if recent_events %}
+            <div class="table-wrapper">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Дата и время</th>
+                            <th>Сотрудник</th>
+                            <th>Помещение</th>
+                            <th>Результат</th>
+                            <th>Детали</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for event in recent_events %}
+                            <tr>
+                                <td>{{ event.event_time.strftime('%d.%m.%Y %H:%M:%S') }}</td>
+                                <td>
+                                    {% if event.employee %}
+                                        {{ event.employee.full_name }}
+                                    {% else %}
+                                        <span class="text-muted">Не определен</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if event.room %}
+                                        {{ event.room.name }} ({{ event.room.room_code }})
+                                    {% else %}
+                                        <span class="text-muted">Не определено</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if event.result == 'allowed' %}
+                                        <span class="status-badge status-allowed">Разрешено</span>
+                                    {% elif event.result == 'denied' %}
+                                        <span class="status-badge status-denied">Запрещено</span>
+                                    {% else %}
+                                        <span class="status-badge status-error">Ошибка</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if event.details %}
+                                        {{ event.details }}
+                                    {% else %}
+                                        <span class="text-muted">Нет описания</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="empty-state">
+                Журнал событий пока пуст.
+            </div>
+        {% endif %}
+    </section>
+{% endblock %}
